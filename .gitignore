@@ -1,0 +1,14 @@
+# Keep the ytm-rs reference out of version control forever.
+tmp/
+*.apk
+*.aab
+build/
+.gradle/
+local.properties
+# Signing material must never be committed (keystore lives outside the repo).
+*.jks
+*.keystore
+keystore.properties
+.idea/
+# Local working notes, never published.
+PROTOTYPE_NOTES.md

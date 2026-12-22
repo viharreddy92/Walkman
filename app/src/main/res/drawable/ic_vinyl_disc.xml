@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Walkman vinyl body: the dark disc under the album art, with a faint rim.
+  The artwork covers almost all of it (see PlayerActivity.layoutVinylLabel), so
+  this shows as a thin outer rim. Grooves and spindle are drawn over the art
+  by ic_vinyl_grooves.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="280dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Vinyl body: r=254 with a 4-unit stroke keeps the rim inside the viewport -->
+    <path
+        android:fillColor="@color/walkman_vinyl_bg"
+        android:strokeColor="#33FFFFFF"
+        android:strokeWidth="4"
+        android:pathData="M256,2a254,254 0 1,0 0.1,0z" />
+</vector>

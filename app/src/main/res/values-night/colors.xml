@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Dark-first Walkman palette: night mirrors the default black + amber tokens.
+    -->
+    <!-- Base Theme Mappings (Dark Mode) -->
+    <color name="background">#0B0B0D</color>
+    <color name="textMain">#F2F0EB</color>
+    <color name="textSec">#A8A6A0</color>
+    <color name="buttonBackground">#FFB829</color>
+    <color name="dividerBackground">#2E2D2A</color>
+    <color name="green">#FFB829</color>
+
+    <color name="activity_main_cta_button">#F2F0EB</color>
+    <color name="widget_transparent_75">#D90B0B0D</color>
+
+    <!-- Walkman accents -->
+    <color name="walkman_amber">#FFB829</color>
+    <color name="walkman_amber_deep">#FF9900</color>
+    <color name="walkman_amber_container">#3A2A00</color>
+    <color name="walkman_on_amber">#1A1200</color>
+    <color name="walkman_on_amber_container">#FFE09E</color>
+    <color name="walkman_black">#0B0B0D</color>
+    <color name="walkman_charcoal">#17171A</color>
+    <color name="walkman_graphite">#1E1E22</color>
+    <color name="walkman_hairline">#2E2D2A</color>
+    <color name="walkman_muted">#A8A6A0</color>
+    <color name="walkman_vinyl_bg">#101012</color>
+    <color name="walkman_vinyl_groove">#2A2A2E</color>
+    <color name="walkman_chip_bg">#1E1E22</color>
+    <color name="walkman_chip_selected_bg">#FFB829</color>
+    <color name="walkman_chip_selected_text">#1A1200</color>
+
+    <!-- Material Widget Tokens (Dark) -->
+    <color name="widget_surface">#F217171A</color>
+    <color name="widget_surface_card">#F21E1E22</color>
+    <color name="widget_outline">#26FFFFFF</color>
+    <color name="widget_primary">#FFB829</color>
+    <color name="widget_on_primary">#1A1200</color>
+    <color name="widget_control_bg">#26FFFFFF</color>
+    <color name="widget_text_title">#F2F0EB</color>
+    <color name="widget_text_subtitle">#A8A6A0</color>
+    <color name="widget_progress_bg">#33FFFFFF</color>
+    <color name="widget_vinyl_bg">#101012</color>
+    <color name="widget_vinyl_groove">#2A2A2E</color>
+
+    <color name="spotify_green">#FFB829</color>
+    <color name="spotify_dark_green">#FF9900</color>
+    <color name="spotify_light_green">#FFB829</color>
+    <color name="button_dark">#FFB829</color>
+    <color name="button_light">#FFB829</color>
+
+    <!-- Material 3 Dark Surface Hierarchy -->
+    <color name="m3_surface_dark">#0B0B0D</color>
+    <color name="m3_on_surface_dark">#F2F0EB</color>
+    <color name="m3_surface_variant_dark">#1E1E22</color>
+    <color name="m3_on_surface_variant_dark">#B9B6AF</color>
+    <color name="m3_surface_container_lowest_dark">#08080A</color>
+    <color name="m3_surface_container_low_dark">#101012</color>
+    <color name="m3_surface_container_dark">#17171A</color>
+    <color name="m3_surface_container_high_dark">#1E1E22</color>
+    <color name="m3_surface_container_highest_dark">#26262B</color>
+    <color name="m3_outline_dark">#6B6963</color>
+    <color name="m3_outline_variant_dark">#2E2D2A</color>
+
+    <!-- Amber Palette (Dark) -->
+    <color name="emerald_primary_dark">#FFB829</color>
+    <color name="emerald_on_primary_dark">#1A1200</color>
+    <color name="emerald_primary_container_dark">#3A2A00</color>
+    <color name="emerald_on_primary_container_dark">#FFE09E</color>
+    <color name="emerald_secondary_dark">#D9C4A1</color>
+    <color name="emerald_on_secondary_dark">#1A1200</color>
+    <color name="emerald_secondary_container_dark">#3A2F1C</color>
+    <color name="emerald_on_secondary_container_dark">#F6E0BB</color>
+    <color name="emerald_tertiary_dark">#B9B6AF</color>
+    <color name="emerald_on_tertiary_dark">#1A1A1A</color>
+    <color name="emerald_tertiary_container_dark">#26262B</color>
+    <color name="emerald_on_tertiary_container_dark">#E4E2DC</color>
+
+    <!-- Ocean Palette (Dark) -->
+    <color name="ocean_primary_dark">#8ECEFF</color>
+    <color name="ocean_on_primary_dark">#003450</color>
+    <color name="ocean_primary_container_dark">#004B72</color>
+    <color name="ocean_on_primary_container_dark">#CBE6FF</color>
+    <color name="ocean_secondary_dark">#B8C8D9</color>
+    <color name="ocean_on_secondary_dark">#22323F</color>
+    <color name="ocean_secondary_container_dark">#394856</color>
+    <color name="ocean_on_secondary_container_dark">#D4E4F5</color>
+
+    <!-- Purple Palette (Dark) -->
+    <color name="purple_primary_dark">#D3BBFF</color>
+    <color name="purple_on_primary_dark">#3E008D</color>
+    <color name="purple_primary_container_dark">#5624A8</color>
+    <color name="purple_on_primary_container_dark">#EBDDFF</color>
+    <color name="purple_secondary_dark">#CBC2DB</color>
+    <color name="purple_on_secondary_dark">#332D41</color>
+    <color name="purple_secondary_container_dark">#4A4458</color>
+    <color name="purple_on_secondary_container_dark">#E8DEF8</color>
+
+    <!-- Crimson Palette (Dark) -->
+    <color name="crimson_primary_dark">#FFB2BE</color>
+    <color name="crimson_on_primary_dark">#650021</color>
+    <color name="crimson_primary_container_dark">#8E0032</color>
+    <color name="crimson_on_primary_container_dark">#FFD9DF</color>
+    <color name="crimson_secondary_dark">#E5BDC2</color>
+    <color name="crimson_on_secondary_dark">#43292E</color>
+    <color name="crimson_secondary_container_dark">#5B3F44</color>
+    <color name="crimson_on_secondary_container_dark">#FFD9DF</color>
+
+    <!-- Amber Palette (Dark) -->
+    <color name="amber_primary_dark">#FFBA38</color>
+    <color name="amber_on_primary_dark">#432C00</color>
+    <color name="amber_primary_container_dark">#604100</color>
+    <color name="amber_on_primary_container_dark">#FFDEAB</color>
+    <color name="amber_secondary_dark">#D9C4A1</color>
+    <color name="amber_on_secondary_dark">#3B2F14</color>
+    <color name="amber_secondary_container_dark">#534529</color>
+    <color name="amber_on_secondary_container_dark">#F6E0BB</color>
+
+    <!-- Material Surface Shortcuts -->
+    <color name="surfaceContainer">#17171A</color>
+    <color name="surfaceContainerLow">#101012</color>
+    <color name="surfaceContainerHigh">#1E1E22</color>
+    <color name="surfaceContainerHighest">#26262B</color>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vinyl groove rings drawn ON TOP of the album art (the desktop reference,
+  tmp/ytm-rs ui/nowplaying.rs, paints its disc first and the groove strokes
+  after). Faint so the art shows through. No spindle hole: a dark dot in the
+  middle of the cover art hides the subject of the picture.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="280dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <!-- Groove rings at 0.52, 0.62, 0.72, 0.82 and 0.92 of the disc radius -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2E000000"
+        android:strokeWidth="2"
+        android:pathData="M256,124a132,132 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2E000000"
+        android:strokeWidth="2"
+        android:pathData="M256,99a157,157 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2E000000"
+        android:strokeWidth="2"
+        android:pathData="M256,73a183,183 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2E000000"
+        android:strokeWidth="2"
+        android:pathData="M256,48a208,208 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2E000000"
+        android:strokeWidth="2"
+        android:pathData="M256,22a234,234 0 1,0 0.1,0z" />
+</vector>

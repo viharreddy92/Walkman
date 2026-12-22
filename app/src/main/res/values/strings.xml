@@ -1,0 +1,93 @@
+<resources>
+    <string name="app_name">Walkman</string>
+    <string name="prototype_status">Walkman prototype shell. Reference lives in local tmp only.</string>
+
+    <!-- Player / navigation labels -->
+    <string name="cd_back">Back</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_favorite">Favorite</string>
+    <string name="cd_shuffle">Shuffle</string>
+    <string name="cd_previous">Previous</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
+    <string name="cd_next">Next</string>
+    <string name="cd_repeat">Repeat</string>
+    <string name="cd_queue">Queue</string>
+    <string name="cd_lyrics">Lyrics</string>
+    <string name="cd_download">Download</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_home">Home</string>
+    <string name="cd_library">Library</string>
+    <string name="cd_more">More</string>
+    <string name="cd_sign_in">Sign in</string>
+
+    <!-- Library -->
+    <string name="library_title">Library</string>
+    <string name="cd_refresh">Refresh</string>
+    <string name="library_empty_signed_out">Sign in with Google to see your library.</string>
+    <string name="library_sign_in">Sign in</string>
+    <string name="library_signed_out_tab">Sign in to see this tab.</string>
+    <string name="library_no_downloads">No downloads yet. Long-press a song and tap Download to keep it offline.</string>
+    <string name="library_empty">Nothing here yet.</string>
+
+    <!-- Library tabs -->
+    <string name="tab_all">All</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_liked">Liked</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_history">History</string>
+    <string name="tab_uploads">Uploads</string>
+    <string name="tab_downloads">Downloads</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_signed_in">Signed in with Google</string>
+    <string name="settings_signed_out">Not signed in</string>
+    <string name="settings_sign_out">Sign out</string>
+    <string name="settings_sign_in_with_google">Sign in with Google</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_autoplay">Autoplay</string>
+    <string name="settings_autoplay_desc">Keep playing similar songs when the queue ends.</string>
+    <string name="settings_speed">Playback speed</string>
+    <string name="settings_speed_desc">Play songs faster or slower. Lyrics stay in time.</string>
+    <string name="settings_keep_pitch">Keep the pitch</string>
+    <string name="settings_keep_pitch_desc">Faster or slower without sounding higher or lower. Off, the pitch changes with the speed, like a record.</string>
+    <string name="settings_skip_silence">Skip silence at the end</string>
+    <string name="settings_skip_silence_desc">When a song goes quiet, go on to the next one.</string>
+    <string name="settings_keep_screen_on">Keep the screen on while music plays</string>
+    <string name="settings_keep_screen_on_desc">While a song plays, keep the display on.</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_high_quality">High quality audio</string>
+    <string name="settings_high_quality_desc">Play Opus (~256 kbps with Premium, ~130 kbps without) instead of AAC.</string>
+    <string name="settings_content">Content</string>
+    <string name="settings_hide_explicit">Hide explicit songs</string>
+    <string name="settings_hide_explicit_desc">Leave songs marked E out of lists, search and the queue.</string>
+    <string name="settings_lyrics">Lyrics</string>
+    <string name="settings_prefer_synced">Prefer timed lyrics</string>
+    <string name="settings_prefer_synced_desc">Try timed lyrics from LRCLib first, and fall back to YouTube Music text.</string>
+    <string name="settings_downloads">Downloads</string>
+    <string name="settings_prefer_opus">Prefer Opus downloads</string>
+    <string name="settings_prefer_opus_desc">Save Opus (.webm) when available instead of AAC (.m4a).</string>
+    <string name="settings_song_info">Song info</string>
+    <string name="settings_song_language">Language</string>
+    <string name="settings_song_language_desc">The language song titles, artists and shelves come in.</string>
+    <string name="settings_song_country">Country</string>
+    <string name="settings_song_country_desc">The country charts and recommendations are for.</string>
+    <string name="settings_storage">Storage</string>
+    <string name="settings_audio_cache">Keep played songs on disk</string>
+    <string name="settings_audio_cache_desc">Songs you play are kept in the cache, so playing one again does not download it again. Downloads still come first.</string>
+    <string name="settings_audio_cache_songs">Songs kept</string>
+    <string name="settings_audio_cache_songs_desc">How many played songs are kept; the least recently played goes first.</string>
+    <string name="settings_audio_cache_used">%1$s used · %2$d songs kept</string>
+    <string name="settings_audio_cache_empty">Nothing kept yet</string>
+    <string name="settings_clear_cache">Clear cache</string>
+    <string name="settings_clear_cache_desc">Remove every kept song. Downloads are not affected.</string>
+    <string name="settings_cache_cleared">Cache cleared</string>
+    <string name="settings_cache_applies_next">Applies from the next app start.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Walkman %1$s</string>
+    <string name="settings_about_text">A YouTube Music-backed player in the Sony Walkman black and amber look. Playback behaviour follows ytm-rs (GPL-3.0).</string>
+</resources>

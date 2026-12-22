@@ -1,0 +1,8 @@
+Walkman third-party attributions
+===============================
+
+ytm-rs (Aeri)
+------------
+Playback behavior is informed by ytm-rs by grapedjuice
+(https://github.com/grapedjuice/ytm-rs), licensed GPL-3.0-only. The combined
+Walkman work is therefore distributed under GPL-3.0-only; see LICENSE.
