@@ -48,6 +48,18 @@ data class ResolvedStream(
 }
 
 /**
+ * The itag 234 AAC audio as an HLS media playlist: the fallback for when
+ * progressive file URLs are refused past ~1 MiB without a PO token. Segment
+ * URLs are not gated that way. [userAgent] is the resolving client's, for
+ * fetching the playlist and its segments.
+ */
+data class ResolvedHls(
+    val mediaPlaylistUrl: String,
+    val durationMs: Long,
+    val userAgent: String = StreamResolver.VISIONOS_UA
+)
+
+/**
  * How many fresh-URL refreshes one fetch may make before giving up
  * (ytm-rs `MAX_REFRESHES` in `stream.rs`).
  */
@@ -145,6 +157,44 @@ class StreamResolver(
             Log.i(TAG, "refresh: iOS Producer failed for $videoId ($e)")
             null
         }
+    }
+
+    /**
+     * The itag 234 AAC audio of [videoId] as an HLS media playlist, from the
+     * same visionOS player response that names the file URLs. This is the
+     * fallback for when those file URLs are refused past ~1 MiB: segment
+     * requests are not gated the way ranges on the file are. iOS Producer is
+     * the fallback when visionOS will not give a manifest.
+     */
+    @Synchronized
+    fun hlsMediaPlaylist(videoId: String): ResolvedHls {
+        try {
+            return hlsFrom(videoId, VISIONOS, VISIONOS_UA)
+        } catch (e: Exception) {
+            Log.i(TAG, "visionOS HLS for $videoId failed ($e); trying iOS Producer")
+            return hlsFrom(videoId, IOS_PRODUCER, IOS_PRODUCER_UA)
+        }
+    }
+
+    private fun hlsFrom(videoId: String, client: PlayerClient, ua: String): ResolvedHls {
+        val resp = playerCall(videoId, client)
+        val masterUrl = YtmParser.str(resp, "streamingData", "hlsManifestUrl")
+            ?: throw IOException("no HLS manifest in ${client.name} player response for $videoId")
+        val formats = YtmParser.arr(resp, "streamingData", "adaptiveFormats")
+        val aac = audioFormat(formats, 140)
+        val trackId = aac?.getAsJsonObject("audioTrack")?.get("id")?.asString
+        val master = http.newCall(
+            Request.Builder().url(masterUrl).header("User-Agent", ua).build()
+        ).execute().use { resp2 ->
+            val text = resp2.body.string()
+            if (!resp2.isSuccessful) throw ApiException(resp2.code, "hls master")
+            text
+        }
+        val mediaUrl = hlsAudioMediaUrl(master, masterUrl, trackId)
+            ?: throw IOException("no AAC audio (234) in HLS manifest for $videoId")
+        val durationMs = aac?.get("approxDurationMs")?.asString?.toLongOrNull() ?: 0L
+        Log.i(TAG, "${client.name} HLS media playlist for $videoId")
+        return ResolvedHls(mediaUrl, durationMs, ua)
     }
 
     private fun isUsable(entry: CacheEntry, nowMs: Long): Boolean {
@@ -301,6 +351,41 @@ class StreamResolver(
             secondHost(currentUrl)?.let { return it }
             if (!budget.tryConsume()) return null
             return refreshed()
+        }
+
+        /**
+         * The media playlist URL of the itag 234 AAC audio rendition in an HLS
+         * master playlist: the `#EXT-X-MEDIA` line with `TYPE=AUDIO` and
+         * `GROUP-ID="234"`, preferring the rendition whose
+         * `YT-EXT-AUDIO-CONTENT-ID` matches [trackId] (the 140 format's audio
+         * track, so dubs keep the original language). Relative URIs resolve
+         * against [masterUrl]. Null when the manifest has no 234 rendition.
+         */
+        fun hlsAudioMediaUrl(masterText: String, masterUrl: String, trackId: String?): String? {
+            fun uriOf(line: String): String? {
+                val at = line.indexOf("URI=\"")
+                if (at < 0) return null
+                val end = line.indexOf('"', at + 5)
+                return if (end > at + 5) line.substring(at + 5, end) else null
+            }
+            val renditions = masterText.lineSequence()
+                .filter { it.startsWith("#EXT-X-MEDIA:") && it.contains("TYPE=AUDIO") && it.contains("GROUP-ID=\"234\"") }
+                .mapNotNull { line -> uriOf(line)?.let { it to line } }
+                .toList()
+            val line = trackId?.let { id ->
+                renditions.firstOrNull { (_, l) -> l.contains("YT-EXT-AUDIO-CONTENT-ID=\"$id\"") }
+            } ?: renditions.firstOrNull() ?: return null
+            return resolveAgainst(line.first, masterUrl)
+        }
+
+        private fun resolveAgainst(uri: String, base: String): String {
+            if (uri.contains("://")) return uri
+            val schemeHost = base.substringBefore("://").let { scheme ->
+                scheme + "://" + base.substringAfter("://").substringBefore('/')
+            }
+            if (uri.startsWith("/")) return schemeHost + uri
+            val dir = base.substringBeforeLast('/', schemeHost)
+            return "$dir/$uri"
         }
 
         fun bitrateOf(format: JsonObject): Long? =

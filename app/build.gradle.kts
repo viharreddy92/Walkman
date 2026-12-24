@@ -108,6 +108,10 @@ dependencies {
     implementation(libs.material)
     // Playback + network stack.
     implementation(libs.media3.exoplayer)
+    // The HLS fallback in PlaybackService hands ExoPlayer APPLICATION_M3U8
+    // items; without this module DefaultMediaSourceFactory throws
+    // ClassNotFoundException for HlsMediaSource$Factory and kills the process.
+    implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.session)
     implementation(libs.media3.ui)
     implementation(libs.okhttp)

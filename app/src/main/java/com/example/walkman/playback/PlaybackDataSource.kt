@@ -93,7 +93,8 @@ class RoutingDataSource(
 class ResilientDataSource(
     private val httpForUa: (String) -> DataSource,
     private val resolveStream: (videoId: String) -> ResolvedStream,
-    private val refreshStream: (videoId: String, itag: Int) -> ResolvedStream?
+    private val refreshStream: (videoId: String, itag: Int) -> ResolvedStream?,
+    private val onRefused: (String) -> Unit = {}
 ) : DataSource {
 
     private var upstream: DataSource? = null
@@ -188,7 +189,13 @@ class ResilientDataSource(
         val nextUrl = StreamResolver.nextUrlOnRefusal(currentUrl, budget) {
             refreshed = refreshStream(videoId, current.itag)
             refreshed?.url
-        } ?: return false
+        }
+        if (nextUrl == null) {
+            // Fresh URLs were refused too (the ~1 MiB PO-token wall): tell the
+            // service so it can reopen this song as HLS segments instead.
+            onRefused(videoId)
+            return false
+        }
         val target = refreshed ?: current
         runCatching { upstream?.close() }
         upstream = null
@@ -223,10 +230,11 @@ class ResilientDataSource(
     class Factory(
         private val httpForUa: (String) -> DataSource,
         private val resolveStream: (videoId: String) -> ResolvedStream,
-        private val refreshStream: (videoId: String, itag: Int) -> ResolvedStream?
+        private val refreshStream: (videoId: String, itag: Int) -> ResolvedStream?,
+        private val onRefused: (String) -> Unit = {}
     ) : DataSource.Factory {
         override fun createDataSource(): DataSource =
-            ResilientDataSource(httpForUa, resolveStream, refreshStream)
+            ResilientDataSource(httpForUa, resolveStream, refreshStream, onRefused)
     }
 
     companion object {

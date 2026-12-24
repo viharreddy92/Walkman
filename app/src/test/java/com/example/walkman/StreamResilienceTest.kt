@@ -3,6 +3,7 @@ package com.example.walkman
 import com.example.walkman.data.RefreshBudget
 import com.example.walkman.data.StreamResolver
 import com.example.walkman.data.Want
+import com.example.walkman.playback.HlsFallbackPolicy
 import com.google.gson.JsonParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -65,5 +66,61 @@ class StreamResilienceTest {
         val default = StreamResolver.pickAudio(parse(json), "vid1", Want.PLAY)
         assertEquals(StreamResolver.VISIONOS_UA, default.userAgent)
         assertTrue(default.opus)
+    }
+
+    private val masterPlaylist = """
+        #EXTM3U
+        #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="234",NAME="Original",YT-EXT-AUDIO-CONTENT-ID="trackA",URI="https://cdn.example/a/234/index.m3u8"
+        #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="234",NAME="Dub",YT-EXT-AUDIO-CONTENT-ID="trackB",URI="dub/234/index.m3u8"
+        #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="235",NAME="Other",URI="https://cdn.example/other/index.m3u8"
+        #EXT-X-STREAM-INF:BANDWIDTH=1
+        variant.m3u8
+    """.trimIndent()
+
+    @Test
+    fun hlsPicksMatchingAudioTrackIn234Group() {
+        assertEquals(
+            "https://cdn.example/a/234/index.m3u8",
+            StreamResolver.hlsAudioMediaUrl(masterPlaylist, "https://cdn.example/master.m3u8", "trackA")
+        )
+    }
+
+    @Test
+    fun hlsFallsBackToFirst234RenditionAndResolvesRelativeUri() {
+        assertEquals(
+            "https://cdn.example/a/234/index.m3u8",
+            StreamResolver.hlsAudioMediaUrl(masterPlaylist, "https://cdn.example/a/234/../master.m3u8", "missing")
+        )
+        assertEquals(
+            "https://cdn.example/dub/234/index.m3u8",
+            StreamResolver.hlsAudioMediaUrl(masterPlaylist, "https://cdn.example/master.m3u8", "trackB")
+        )
+    }
+
+    @Test
+    fun hlsReturnsNullWithout234AudioRendition() {
+        val noAudio234 = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"235\",URI=\"x.m3u8\"\n"
+        assertNull(StreamResolver.hlsAudioMediaUrl(noAudio234, "https://cdn.example/m.m3u8", null))
+        assertNull(StreamResolver.hlsAudioMediaUrl("", "https://cdn.example/m.m3u8", null))
+    }
+
+    @Test
+    fun firstRefusalLatchesHlsAndReopensVideoOnce() {
+        val policy = HlsFallbackPolicy()
+        assertTrue(policy.onFileRefused("vid1"))
+        assertTrue(policy.hlsOnly)
+        // A second refusal for the same video must not reopen it again (no loop).
+        assertTrue(!policy.onFileRefused("vid1"))
+        // A different video still gets its one reopen.
+        assertTrue(policy.onFileRefused("vid2"))
+    }
+
+    @Test
+    fun hlsOnlyTransformsStreamItemsButNotDownloads() {
+        val policy = HlsFallbackPolicy()
+        assertTrue(!policy.shouldTransformToHls(isStreamItem = true))
+        policy.onFileRefused("vid1")
+        assertTrue(policy.shouldTransformToHls(isStreamItem = true))
+        assertTrue(!policy.shouldTransformToHls(isStreamItem = false))
     }
 }
