@@ -22,6 +22,7 @@ class LoginActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var poll: Runnable? = null
     private var finished = false
+    @Volatile private var validating = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -70,13 +71,39 @@ class LoginActivity : AppCompatActivity() {
         )
         if (cookies.isNotBlank() && store.hasAuthCookie(cookies)) {
             store.cookie = cookies
-            finished = true
-            setResult(RESULT_OK)
-            finish()
+            validateAndFinish()
         } else if (finishAnyway) {
             // Nothing usable yet: stay, the poll keeps watching.
             binding.btnDone.text = "Still waiting for sign-in…"
         }
+    }
+
+    /**
+     * A SAPISID in the jar only means Google handed cookies over; it doesn't
+     * prove YouTube takes them. Ask YouTube once (off the main thread): on a
+     * signed-in answer the account's visitor id and account slot are stored
+     * and this screen closes; otherwise keep waiting for the poll, the
+     * WebView's cookies may still be rotating into place.
+     */
+    private fun validateAndFinish() {
+        if (finished || validating) return
+        validating = true
+        Thread {
+            val ok = runCatching { AppServices.api.validateSession() }
+                .onFailure {
+                    android.util.Log.w("WalkmanLogin", "session check failed: ${it.message}")
+                }.getOrDefault(false)
+            handler.post {
+                validating = false
+                if (ok && !finished) {
+                    finished = true
+                    setResult(RESULT_OK)
+                    finish()
+                } else if (!finished) {
+                    binding.btnDone.text = "Still waiting for sign-in…"
+                }
+            }
+        }.start()
     }
 
     override fun onDestroy() {

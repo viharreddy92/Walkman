@@ -42,7 +42,12 @@ class YtmRepository(
         }
     }
 
-    private fun browse(body: JsonObject, auth: Boolean): JsonObject = api.call("browse", body, auth)
+    private fun browse(body: JsonObject, auth: Boolean): JsonObject {
+        // Once per process, check the stored session is still recognised and
+        // pick up the account's visitor id / account slot before asking signed in.
+        if (auth) api.ensureSessionValidated()
+        return api.call("browse", body, auth)
+    }
 
     /**
      * The home feed: shelves, mood chips and the next page's token. [params] opens a

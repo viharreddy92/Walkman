@@ -29,6 +29,28 @@ class InnerTubeClient(
 
     val signedIn: Boolean get() = store.signedIn
 
+    /**
+     * Whether the last signed-in answer said `logged_in: 0`: the session cookies
+     * are present locally but YouTube no longer recognises them (rotated away or
+     * revoked), so feeds come back as the signed-out ones. Set on every
+     * signed-in response.
+     */
+    @Volatile var authAnsweredSignedOut: Boolean = false
+        private set
+
+    private val sessionValidated = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /**
+     * Validates a stored session once per process (healing sessions saved
+     * before validation existed). Call off the main thread.
+     */
+    fun ensureSessionValidated() {
+        if (store.signedIn && sessionValidated.compareAndSet(false, true)) {
+            runCatching { validateSession() }
+                .onFailure { Log.w(TAG, "session validation failed: ${it.message}") }
+        }
+    }
+
     fun visitorData(): String {
         ensureIdentity()
         return cachedIdentity?.visitorData.orEmpty()
@@ -112,8 +134,40 @@ class InnerTubeClient(
     private fun ApiException.retryable(): Boolean =
         status == 400 || status == 403 || status == 502 || status == 503 || status == 504
 
+    /**
+     * Checks the stored cookies against youtube.com the way the reference
+     * client does: a signed-in page carries `USER_SESSION_ID`. On success the
+     * account's own visitor id, session index and brand-channel page id are
+     * stored for signed-in requests, along with any cookies Google rotated
+     * into the answer. Returns false when YouTube doesn't recognise the session.
+     */
+    fun validateSession(): Boolean {
+        val cookie = store.cookie ?: return false
+        val req = Request.Builder()
+            .url("https://www.youtube.com/results?search_query=")
+            .header("User-Agent", WEB_UA)
+            .header("Cookie", cookie)
+            .get()
+            .build()
+        return http.newCall(req).execute().use { resp ->
+            store.applySetCookies(resp.headers.values("Set-Cookie"))
+            if (!resp.isSuccessful) return false
+            val parsed = parseSessionPage(resp.body.string()) ?: return false
+            parsed.visitorData?.let { store.accountVisitorData = it }
+            store.authUser = parsed.sessionIndex
+            store.pageId = parsed.pageId
+            authAnsweredSignedOut = false
+            true
+        }
+    }
+
     private fun callOnce(endpoint: String, body: JsonObject, useAuth: Boolean, fresh: Boolean): JsonObject {
         val web = ensureIdentity(fresh)
+        // Signed in, the account's own visitor id, as the site sends it; the
+        // anonymous one belongs to a signed-out identity.
+        val visitorData = if (useAuth) {
+            store.accountVisitorData?.takeIf { it.isNotBlank() } ?: web.visitorData
+        } else web.visitorData
         val payload = JsonParser.parseString(body.toString()).asJsonObject
         // The transport owns the context, as the web client sends it.
         val tz = TimeZone.getDefault()
@@ -123,7 +177,7 @@ class InnerTubeClient(
         client.addProperty("clientVersion", web.version)
         client.addProperty("platform", "DESKTOP")
         client.addProperty("originalUrl", ORIGIN)
-        client.addProperty("visitorData", web.visitorData)
+        client.addProperty("visitorData", visitorData)
         // Song info language/country: what YouTube Music answers in (ytm-rs does the same).
         client.addProperty("hl", settings?.songLanguage ?: "en")
         client.addProperty("gl", settings?.songCountry ?: "US")
@@ -145,15 +199,20 @@ class InnerTubeClient(
             .header("X-YouTube-Client-Version", web.version)
             .header("Content-Type", "application/json")
             .post(payload.toString().toRequestBody(JSON_MEDIA))
-        if (web.visitorData.isNotEmpty()) builder.header("X-Goog-Visitor-Id", web.visitorData)
+        if (visitorData.isNotEmpty()) builder.header("X-Goog-Visitor-Id", visitorData)
         if (useAuth) {
             builder.header("Cookie", store.cookie ?: "")
             store.authorization(ORIGIN)?.let { builder.header("Authorization", it) }
             builder.header("X-Goog-AuthUser", store.authUser.toString())
+            // A brand channel names itself here; the account's own channel leaves it off.
+            store.pageId?.takeIf { it.isNotBlank() }?.let { builder.header("X-Goog-PageId", it) }
         } else {
             builder.header("Cookie", CONSENT_COOKIE)
         }
         http.newCall(builder.build()).execute().use { resp ->
+            // Google rotates the session cookies as they're used; take the new
+            // ones or this copy goes stale and is answered as signed out.
+            if (useAuth) store.applySetCookies(resp.headers.values("Set-Cookie"))
             val text = resp.body.string()
             if (!resp.isSuccessful) {
                 val msg = runCatching {
@@ -162,7 +221,14 @@ class InnerTubeClient(
                 }.getOrNull() ?: ""
                 throw ApiException(resp.code, msg)
             }
-            return JsonParser.parseString(text).asJsonObject
+            val root = JsonParser.parseString(text).asJsonObject
+            if (useAuth) {
+                authAnsweredSignedOut = answeredLoggedOut(root)
+                if (authAnsweredSignedOut) {
+                    Log.w(TAG, "$endpoint: signed-in request answered as signed out")
+                }
+            }
+            return root
         }
     }
 
@@ -175,6 +241,44 @@ class InnerTubeClient(
         private const val CONSENT_COOKIE = "SOCS=CAISAiAD"
         private val REFRESH_MS = TimeUnit.HOURS.toMillis(24)
         private val JSON_MEDIA = "application/json".toMediaType()
+
+        /** What a signed-in page says about the session: visitor id, account slot, channel. */
+        data class SessionPage(
+            val visitorData: String?,
+            val sessionIndex: Int,
+            val pageId: String?,
+            val userId: String?
+        )
+
+        /**
+         * Parses [html] as a signed-in youtube.com page, or null when it has no
+         * `USER_SESSION_ID` (signed out). `datasyncId` is `"<page>||<user>"` for a
+         * brand channel and `"<user>||"` for the account's own channel.
+         */
+        fun parseSessionPage(html: String): SessionPage? {
+            if (!html.contains("\"USER_SESSION_ID\":\"")) return null
+            val datasync = between(html, "\"datasyncId\":\"", "\"")?.split("||")
+            val pageId = datasync?.let { (page, user) -> page.takeIf { user.isNotEmpty() && it.isNotEmpty() } }
+            val userId = datasync?.let { (page, user) -> (if (user.isEmpty()) page else user).takeIf { it.isNotEmpty() } }
+            return SessionPage(
+                visitorData = between(html, "\"VISITOR_DATA\":\"", "\"")?.takeIf { it.isNotEmpty() },
+                sessionIndex = between(html, "\"SESSION_INDEX\":\"", "\"")?.toIntOrNull() ?: 0,
+                pageId = pageId,
+                userId = userId
+            )
+        }
+
+        /** Whether [root] says the request was answered signed out (`logged_in: 0`). */
+        fun answeredLoggedOut(root: JsonObject): Boolean {
+            val params = root.getAsJsonObject("responseContext")
+                ?.getAsJsonArray("serviceTrackingParams") ?: return false
+            return params.any { el ->
+                (el as? JsonObject)?.getAsJsonArray("params")?.any { p ->
+                    val param = p as? JsonObject
+                    param?.get("key")?.asString == "logged_in" && param.get("value")?.asString == "0"
+                } == true
+            }
+        }
 
         fun between(s: String, start: String, end: String): String? {
             val i = s.indexOf(start)

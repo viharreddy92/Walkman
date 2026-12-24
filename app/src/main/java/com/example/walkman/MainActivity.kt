@@ -233,9 +233,18 @@ class MainActivity : AppCompatActivity() {
             renderHomeChips(page.chips)
             val picks = com.example.walkman.data.YtmParser.quickPicks(page.shelves)
             homeTracks = picks.ifEmpty { demoTracks() }
-            // No status line over the home feed: the feed itself says what it is.
-            homeStatusText = ""
-            setStatus("")
+            if (signedInForLoad && AppServices.api.authAnsweredSignedOut) {
+                // The cookies are stored but YouTube answered signed out, so
+                // this is the generic feed, not the account's. Say so instead
+                // of letting it pass for the personal one.
+                val message = "You're signed in, but YouTube isn't recognising the session — this is the generic feed. Sign in again in Settings."
+                homeStatusText = message
+                setStatus(message)
+            } else {
+                // No status line over the home feed: the feed itself says what it is.
+                homeStatusText = ""
+                setStatus("")
+            }
         }
     }
 

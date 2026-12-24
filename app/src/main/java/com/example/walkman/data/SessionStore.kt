@@ -41,8 +41,33 @@ class SessionStore(context: Context) {
 
     val signedIn: Boolean get() = cookie != null && hasAuthCookie(cookie!!)
 
+    /**
+     * The signed-in account's own visitor id, read from a signed-in page at
+     * sign-in. Signed-in requests carry this one, as the site sends it; the
+     * anonymous visitor id belongs to a different (signed-out) identity.
+     */
+    var accountVisitorData: String?
+        get() = prefs.getString(KEY_ACCOUNT_VISITOR, null)
+        set(value) { prefs.edit().putString(KEY_ACCOUNT_VISITOR, value).apply() }
+
+    /** Brand-channel page id (`X-Goog-PageId`), or null for the account's own channel. */
+    var pageId: String?
+        get() = prefs.getString(KEY_PAGE_ID, null)
+        set(value) { prefs.edit().putString(KEY_PAGE_ID, value).apply() }
+
     fun signOut() {
-        prefs.edit().remove(KEY_COOKIE).apply()
+        prefs.edit()
+            .remove(KEY_COOKIE)
+            .remove(KEY_ACCOUNT_VISITOR)
+            .remove(KEY_PAGE_ID)
+            .putInt(KEY_AUTH_USER, 0)
+            .apply()
+    }
+
+    /** Takes Google's rotated cookies (`__Secure-1PSIDTS`, `SIDCC`, …) from a response. */
+    fun applySetCookies(setCookies: List<String>) {
+        val current = cookie ?: return
+        updatedCookieHeader(current, setCookies)?.let { cookie = it }
     }
 
     fun cookieValue(name: String): String? {
@@ -94,6 +119,8 @@ class SessionStore(context: Context) {
 
     companion object {
         private const val KEY_COOKIE = "cookie"
+        private const val KEY_ACCOUNT_VISITOR = "account_visitor_data"
+        private const val KEY_PAGE_ID = "page_id"
         private const val KEY_AUTH_USER = "auth_user"
         private const val KEY_VERSION = "web_version"
         private const val KEY_VISITOR = "visitor_data"
@@ -120,6 +147,50 @@ class SessionStore(context: Context) {
                 out += pair
             }
             return out.joinToString("; ")
+        }
+
+        /**
+         * [current] with the replacements in [setCookies] applied, or null when
+         * nothing changes. Only youtube.com-wide cookies count, and deletions
+         * are left out: Google keeps a session alive by replacing its cookies
+         * as it's used (`__Secure-1PSIDTS`, `SIDCC`, …), and treats a copy that
+         * never takes the new ones as stolen, answering it signed out. Deletions
+         * stay out so a revoked session is noticed by those signed-out answers
+         * instead of being silently emptied.
+         */
+        fun updatedCookieHeader(current: String, setCookies: List<String>): String? {
+            val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            fun attr(parts: List<String>, key: String): String? = parts.drop(1).firstNotNullOfOrNull { part ->
+                val kv = part.split('=', limit = 2)
+                if (kv.size == 2 && kv[0].trim().equals(key, ignoreCase = true)) kv[1].trim() else null
+            }
+            val jar = current.split(';').mapNotNull { raw ->
+                val kv = raw.trim().split('=', limit = 2)
+                if (kv.size == 2 && kv[0].isNotBlank()) kv[0].trim() to kv[1] else null
+            }.toMutableList()
+            var changed = false
+            for (line in setCookies) {
+                val parts = line.split(';')
+                val first = parts.firstOrNull()?.trim()?.split('=', limit = 2) ?: continue
+                if (first.size != 2 || first[0].isBlank()) continue
+                val (name, value) = first[0].trim() to first[1]
+                val wide = attr(parts, "Domain")?.trimStart('.')
+                    ?.equals("youtube.com", ignoreCase = true) == true
+                val gone = value.isEmpty() ||
+                    (attr(parts, "Max-Age")?.toLongOrNull() ?: 0L) < 0 ||
+                    attr(parts, "Max-Age")?.let { it.toLongOrNull() == 0L } == true ||
+                    attr(parts, "Expires")
+                        ?.split(Regex("[^0-9]"))?.firstOrNull { it.length == 4 }
+                        ?.toIntOrNull()?.let { it < year } == true
+                if (!wide || gone) continue
+                val at = jar.indexOfFirst { it.first == name }
+                when {
+                    at >= 0 && jar[at].second == value -> {}
+                    at >= 0 -> { jar[at] = name to value; changed = true }
+                    else -> { jar += name to value; changed = true }
+                }
+            }
+            return if (changed) jar.joinToString("; ") { "${it.first}=${it.second}" } else null
         }
     }
 }
